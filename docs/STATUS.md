@@ -929,15 +929,71 @@ so far came from the menu, the first level and its corridor. The scenes after it
         loop in two other processes, switched on and off every 10 s) raise the EDGE time a run by 9.4% +-
         1.0 with one lane and 8.7% +- 1.1 with three in quiet seconds (5.3% and 5.2% over all seconds),
         and cost 8.8% and 6.8% of the frames. A full thread of the `burn` spin raises it only 1.7% and
-        2.1% (frames 0.0 and -0.8, +- 1.2). So on the test host the module runs slow down with the
-        compute load on the machine, the game's own included. The outside load prices a thread at about
-        two thirds of what one more lane costs, so the cause of the lane effect is not fully identified,
-        and which resource the threads share is not shown. With three lanes the game keeps about seven
-        threads busy (six SPU kernel threads at 84-88% of a processor each, the draw walker's thread near
-        80%, the main thread near 57%).
+        2.1% (frames 0.0 and -0.8, +- 1.2). So on the test host the module runs slow down when compute
+        load is added from outside, and they also run slower when the game itself keeps more threads busy
+        (more lanes); whether removing processor time inside the game buys back the same is not shown.
+        The outside load prices a thread at about two thirds of what one more lane costs, so the cause of
+        the lane effect is not fully identified, and which resource the threads share is not shown. With
+        three lanes the game keeps about seven threads busy (six SPU kernel threads at 84-88% of a
+        processor each, the draw walker's thread near 80%, the main thread near 57%).
         Not done: the load test and the group doses in the fight; whether processor time removed inside
         the game buys what the outside load costs; what the idle kernel threads wait for (their recorded
         waits are all the kernel's idle wait, about 1.5 ms each).
+      * The fight, the same day (later): the levers in the fight, one run each (the cap `58,140` on to get
+        past the arena where needed), one-second windows from 230 s, read by the adjacent-window fit with
+        the draws (`analysis/abfit.py`):
+        - the spin control (`burn`, 506 ms a second): -2.8% +- 2.8 (inside the null);
+        - the EDGE lists 20% slower (408 ms a second added): -9.9% +- 2.4; every other SPU workload 20%
+          slower (477 ms a second): -8.4% +- 2.2; so in the fight both groups cost frames, nearly gross of
+          the spin;
+        - two threads of real compute beside the game (switched on and off every 10 s): the EDGE time a
+          run +8.9% +- 2.6 in quiet seconds (+4.5 +- 2.6 over all seconds); frames not resolved (-3.9 +-
+          5.6);
+        - a 20 s trace of the fight (at about 25 frames a second, 39.9 ms a frame): SPU job time 167.5 ms
+          a frame: the EDGE lists 59.4 (three lists of about 265 runs of 75 us), the other workloads 108.2,
+          the largest single one (the General6 job list) 40.7 ms a frame (91 runs of 448 us), the next
+          26.3; six SPU kernel threads, 4.27 running a module on average; the EDGE lists have no run
+          active 38.5% of the time and run below their cap of three with a free kernel thread 53% of the
+          time (short of work, unlike the standing scene).
+        - the cost of the EDGE job wrapper (the native job driver: claim, stage, load and tail around the
+          job itself), standing scene: 11.0 us of a 73.6 us job (claim 0.8, stage 0.7, load 5.0 of which
+          3.2 transfers, tail 4.5; about 16.4 KB and 15.3 transfers a job, code reuse 99.4%); it was
+          about 14 us on 2026-11-11.
+        - where the EDGE kernel threads spend their time (a host sampler on those threads, every sample
+          kept, the faster stages on, three lanes, the standing scene): the project's native stage code
+          about 45%, the lifted SPU code about 26.5% spread over about 950 functions (the largest five
+          together under 10%), the runtime's SPU helpers (indirect branch, channel reads and writes, MFC
+          transfers, drain calls, lookups) about 18%, C-runtime copies about 8%. On the other SPU
+          workloads: lifted code about 70% (one job module about 23% of those threads, its five largest
+          functions 18-20%), helpers about 24%. No single piece is over 6%: at the faster stages'
+          exchange rate (EDGE time a run -7% for frames +5%) a 2% piece is worth about 1.4% of frames,
+          under what one in-game run resolves; such candidates are to be judged by per-job time on the
+          job replay harness.
+      * Code fragments in the SPU interpreter (2026-11-23): in the fight, the EDGE jobs ran some of their
+        small code fragments in the SPU interpreter, because those placements had not been lifted. A code
+        fragment is a piece of the game's executable that each job copies into SPU local store at a
+        varying address, and the port lifts each (source, local-store address) placement on its own.
+        Measured with `SPU_INTERP_MISS=1` (interpreted ms per 20 s, placed on the flip clock): about 0
+        before the walk, 64-80 during the walk, 2,570 and 9,163 at the arena shot and its cinematic (up to
+        about 46% of one thread), and 194-2,514 in the fight (mean about 1,240 ms per 20 s, about 62 ms a
+        second of EDGE time; at the fight lever's price about 1-1.5% of frames on average, 2-3% at the
+        peaks: not the cause of the slow fight). There are only 26 distinct source fragments; the fight
+        used 47 placements that were not lifted, all of known sources at new addresses, and a New Game
+        play log had 83 such: new placements appear with every new scene. Re-lifted with
+        `analysis/lift_edge_frags.py` from the `[lsa-get]` logs of that fight and four play logs: 698 ->
+        813 placements, every old placement kept, the one placement the port patches at build time
+        unchanged. After the re-lift, the same fight: EDGE interpreted time 0-8 ms per 20 s everywhere
+        (the arena shot 9,163 -> 7; the fight 0 in every report), 6 placements still new in that run; no
+        unresolved indirect call, no CHECK FAILED and no halt line in any of the three gate runs; the
+        standing scene's level unchanged (19.06 frames a second, EDGE time a run 67.8 us); the six EDGE
+        stages' check modes gave 0 differences in about 1.1 million calls, but that run stuck at the
+        arena (check mode runs at about 4.5 frames a second), so the fight itself was not covered under
+        check modes. Not verified: the fight under check modes; that the lifted fragments equal the
+        interpreter beyond the game running the same route. A static scan of the 26 sources finds no
+        absolute branch, absolute load or store, or address-like constant into the fragment area (only
+        relative branches and pc-relative loads and stores): they look position-independent, so one
+        relocatable lift per source (as the port already does for the BatchJobList blobs) could cover
+        every future placement; not built.
     * Flips presented before their frame's tail (found 2026-11-20; since 2026-11-21 the play scripts close that
       path with `GCM_FLIP_SLACK=0`, see the end of this item and DEBUGGING; the exe's own default is unchanged). The runtime queues the
       title's flip into the command stream only when at least 4 KB of the current block are left; otherwise the

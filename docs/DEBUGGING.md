@@ -273,6 +273,12 @@ Lessons that cost days; keep them.
 * **Where blobs land in local store**: `SPU_LSA_GETLOG=<lo>-<hi>` (hex LS) prints each distinct (lsa, ea, size)
   GET into that range with the workload and the first words (GoW:A: EDGE code fragments at LS `0x11090+`).
   `analysis/lift_edge_frags.py` also takes the previous `edgefrags_register.c` as an input and keeps its placements.
+  To check a run for unlifted fragment placements, run it with `SPU_LSA_GETLOG=10000-3E000
+  SPU_LSA_GETLOG_EA=10000-820000 SPU_INTERP_MISS=1`, compare the EDGE wids' `[lsa-get]` placements with the
+  lifted `edgefrag_<ea>_<lsa>` set, and place each `[interp-miss]` report on the flip clock by the `[flip]`
+  line before it. Feed only `[lsa-get]` lines plus a copy of the previous `edgefrags_register.c` to the lift:
+  miss lines in the first pass break the build hook of the patched placement. The runtime's overlay source
+  table holds 2048 entries (`SPU_OVL_SRC_MAX`), and registrations past it are dropped without a message.
 * **WWS job lists (GoW:A)**: `PPU_TRACE_ADDRS=464F1C PPU_TRACE_DUMP=464F1C,<list array EA>,100
   PPU_TRACE_DUMP2=464F1C,3,80,1` shows a BatchJobList's entries and its header rows at every batch wait. An entry is
   8 bytes, type in the first halfword: 0 end, 1 job, 2 sync, 3 nop, 4 jump to list. Anything else in a list is
