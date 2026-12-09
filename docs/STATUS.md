@@ -852,8 +852,10 @@ so far came from the menu, the first level and its corridor. The scenes after it
         Re-verified on 2026-12-08 on the exe built from e05424bd, on the fight save: under the slow-down
         (the EDGE lists at 300%) with `58`, 4 runs of 4 passed, and the slowed uncapped control stuck;
         unslowed with `58`, 4 of 4 passed (cfU_1-2, ccA_1-2), and the unslowed uncapped run stuck in 1 of 2
-        (ccB_2). Unslowed ABBA fight fps: 11.9 with the cap against 11.2 without, inside the
-        window-to-window spread, so no cost and no gain is established there. A New Game replay with the cap
+        (ccB_2). Unslowed ABBA fight fps: 11.4 / 12.4 with the cap against 11.2 for the one uncapped run
+        that reached the fight (ccB_2 stuck before it), inside the window-to-window spread, so no cost and
+        no gain is established there. These runs read 11-12 fps in the fight where the 2026-11-23 runs read
+        14-17 on an older exe; whether the host or the newer exe accounts for that is not settled. A New Game replay with the cap
         from boot ran to 698.7 s with no crash or hang and the same 31 map/unmap sequence as the earlier
         replays.
         Not verified: sound, long play, other scenes. The cap stays off by default; `PLAY_CAP=58` in the

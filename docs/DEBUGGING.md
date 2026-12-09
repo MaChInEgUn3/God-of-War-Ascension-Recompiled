@@ -1075,8 +1075,9 @@ ms per game frame, with quartiles. Only for a switch that can change while the g
   Verified on GoW:A, 2026-12-08, on the exe built from e05424bd (STATUS has the counts): on the fight save,
   under the slow-down that sticks the arena every time, `58` passed 4 runs of 4 and the slowed uncapped control
   stuck; unslowed, `58` passed 4 of 4 (cfU_1-2, ccA_1-2) while the unslowed uncapped run stuck in 1 of 2
-  (ccB_2); the unslowed ABBA fight fps read 11.9 with the cap against 11.2 without, inside the window-to-window
-  spread, so no cost and no gain is established there; a New Game replay with `58` from boot ran to 698.7 s
+  (ccB_2); in the unslowed ABBA the fight fps read 11.4 / 12.4 with the cap against 11.2 for the one uncapped
+  run that reached the fight (ccB_2 stuck before it), inside the window-to-window spread, so no cost and no
+  gain is established there; a New Game replay with `58` from boot ran to 698.7 s
   without a crash or hang and with the same 31 map/unmap sequence as the earlier replays. Not verified: sound,
   long play, other scenes, other titles. The cap stays off by default; `PLAY_CAP=58` in the private play script
   opts in.
