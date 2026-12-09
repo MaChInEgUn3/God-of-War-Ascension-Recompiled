@@ -1061,11 +1061,20 @@ ms per game frame, with quartiles. Only for a switch that can change while the g
   its clock then sees no step above the cap from a frame shorter than 250 ms: under 1000/<ms> frames a second
   the game slows down instead of taking larger steps. Sleeps, timeouts, the vblank and the audio stay on host
   time. `[clock] PS3_CLOCK_STEP_CAP:` lines mark arming and activation.
-  Verified on GoW:A, 2026-11-23 (STATUS has the counts): on the fight save, under the slow-down that sticks the
-  arena every time, `58,140` passed 4 runs of 4 and `58` from the start 2 of 2 (the uncapped control on the same
-  build stuck); unslowed, `58,140` passed 8 of 8; a 700 s New Game replay with `58` from the start ran through
-  with the cap rarely active. Not verified: sound, the cap from the start unslowed through that arena, slow
-  stretches other than that fight, long play, other titles.
+  The first version read the host clock twice, once for the clock and once for the lag: a reader delayed
+  between its reading and the lock could get a lower clock than before, and the separate roundings could fall
+  by one unit. 465eec14 takes every host reading under the cap's lock and initializes `PS3_CLOCK_SCALE` on
+  every clock path again (with both unset each clock is the pre-cap code); e05424bd converts the now-minus-lag
+  difference once, after the old code fell 26,291 / 384 times in a 200,000-read creep sweep. The unit test
+  `tests/test_clock_step_cap.c` covers the lock-held probe, the scale regression and a monotonic sweep.
+  Verified on GoW:A, 2026-12-08, on the exe built from e05424bd (STATUS has the counts): on the fight save,
+  under the slow-down that sticks the arena every time, `58` passed 4 runs of 4 and the slowed uncapped control
+  stuck; unslowed, `58` passed 4 of 4 (cfU_1-2, ccA_1-2) while the unslowed uncapped run stuck in 1 of 2
+  (ccB_2); the unslowed ABBA fight fps read 11.9 with the cap against 11.2 without, inside the window-to-window
+  spread, so no cost and no gain is established there; a New Game replay with `58` from boot ran to 698.7 s
+  without a crash or hang and with the same 31 map/unmap sequence as the earlier replays. Not verified: sound,
+  long play, other scenes, other titles. The cap stays off by default; `PLAY_CAP=58` in the private play script
+  opts in.
   Reading its cost from a `PS3_FTRACE` timeline: with d the flip-to-flip times, the guest clock advances
   g = min(d, cap + 2% of the rest) for a frame under 250 ms. The sum of g over the sum of d is the guest clock's
   rate against host time. For a title that limits its own step to L, the game-speed cost against the same run

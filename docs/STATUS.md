@@ -824,24 +824,24 @@ so far came from the menu, the first level and its corridor. The scenes after it
         not decide it: something in the title sets its clock against a quantity that runs on host time in
         this runtime, or reads the unlimited clock difference. Which, is not known.
         An option that keeps the guest clock on the title's game time: `PS3_CLOCK_STEP_CAP=<ms>[,<from s>]`
-        (runtime, default off; DEBUGGING). Under the slow-down, `58,140` passed 4 runs of 4 and `58` from the
-        start 2 of 2, the uncapped control on the same build stuck. Unslowed, `58,140` passed 8 of 8, two
-        of them with a host mean of 68 and 78 ms on that half second (without the cap the stuck runs began
-        at 69 ms, and the 78 carries one 163 ms frame; small numbers, and the unslowed rate without it is
-        about a quarter). One slowed run had a single 874
-        ms frame in that half second, which the cap lets through, and still launched. The New Game replay
-        with the cap from the start ran its 700 s with the same sequence of map and unmap lines as an
-        earlier replay, each within 5 s; the cap was rarely active there (1.3% of frames, by ten-flip
-        means, over 58 ms), so that run shows it does no harm where the game is fast and nothing about slow
-        stretches.
-        Its cost is game speed, not frames: the point where the game slows moves from 15 to about 17 frames
-        a second. Game time with the cap against game time without it, from the same traces: 0.97-0.99
-        over the walk, the arena and the cinematic, 0.91-0.95 in the fight at 14-17 fps (from ten-flip
-        means), never under 0.87 for a frame. The guest clock itself ran at 0.93-0.95 of host time unslowed
-        and at about half under the slow-down, which matters to anything that reads the clock directly.
-        Sleeps, timeouts, the vblank and the audio stay on host time. Not judged: sound, and what a person
-        sees. Not tested: the cap from the start unslowed through the arena, other slow stretches, long
-        play. It is not a default anywhere.
+        (runtime, default off; DEBUGGING). Its cost is game speed, not frames: a title that takes its step
+        from its clock sees no step above the cap, so below 1000/<ms> frames a second the game slows down
+        instead of taking larger steps. Sleeps, timeouts, the vblank and the audio stay on host time.
+        The first version took two host readings, one for the clock and one for the lag: a reader delayed
+        between its reading and the lock could get a lower clock than before, and the separate roundings
+        could fall by one unit. The fix takes the clock and the lag from one host reading under the cap's
+        lock and converts their difference once (toolkit 465eec14, e05424bd); `PS3_CLOCK_SCALE` is
+        initialized on every clock path again, and with both switches unset each clock is the pre-cap
+        code. The same race and rounding were fixed in upstream PR sp00nznet/ps3recomp#911.
+        Re-verified on 2026-12-08 on the exe built from e05424bd, on the fight save: under the slow-down
+        (the EDGE lists at 300%) with `58`, 4 runs of 4 passed, and the slowed uncapped control stuck;
+        unslowed with `58`, 4 of 4 passed (cfU_1-2, ccA_1-2), and the unslowed uncapped run stuck in 1 of 2
+        (ccB_2). Unslowed ABBA fight fps: 11.9 with the cap against 11.2 without, inside the
+        window-to-window spread, so no cost and no gain is established there. A New Game replay with the cap
+        from boot ran to 698.7 s with no crash or hang and the same 31 map/unmap sequence as the earlier
+        replays.
+        Not verified: sound, long play, other scenes. The cap stays off by default; `PLAY_CAP=58` in the
+        private play script is the opt-in.
         For performance the target on that half second is a frame time under about 62 ms: it runs at 13-17
         fps there, the margin where about a quarter of plain runs stick. Whether the faster EDGE stages
         change the rate stays unresolved; the readout above (the launch against the end event) can answer it.
