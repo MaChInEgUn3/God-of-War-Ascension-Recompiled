@@ -1061,6 +1061,11 @@ ms per game frame, with quartiles. Only for a switch that can change while the g
   its clock then sees no step above the cap from a frame shorter than 250 ms: under 1000/<ms> frames a second
   the game slows down instead of taking larger steps. Sleeps, timeouts, the vblank and the audio stay on host
   time. `[clock] PS3_CLOCK_STEP_CAP:` lines mark arming and activation.
+  First version (f29686d4): Verified on GoW:A, 2026-11-23 (STATUS has the counts): on the fight save, under the slow-down that sticks the
+  arena every time, `58,140` passed 4 runs of 4 and `58` from the start 2 of 2 (the uncapped control on the same
+  build stuck); unslowed, `58,140` passed 8 of 8; a 700 s New Game replay with `58` from the start ran through
+  with the cap rarely active. Not verified: sound, the cap from the start unslowed through that arena, slow
+  stretches other than that fight, long play, other titles.
   The first version read the host clock twice, once for the clock and once for the lag: a reader delayed
   between its reading and the lock could get a lower clock than before, and the separate roundings could fall
   by one unit. 465eec14 takes every host reading under the cap's lock and initializes `PS3_CLOCK_SCALE` on
